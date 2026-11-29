@@ -4,6 +4,13 @@ using UnityEngine;
 
 public class CollisionSystem : MonoBehaviour
 {
+    // 遍历安全性说明：
+    // - Bullet.All：子弹命中后会被 BulletPool.Recycle 立即从列表移除（SetActive→OnDisable），
+    //   因此对子弹列表采用「倒序按下标遍历」，删除当前下标不影响未访问元素。
+    // - Enemy.All / Drop.All：Hurt→Die→Destroy 与拾取 Destroy 都是帧末才生效，
+    //   遍历期间列表不会被修改，可直接遍历。
+    // - 死亡回响等效果会往 Bullet.All 末尾追加新子弹，倒序遍历不会访问到它们（下一帧处理）。
+
     void Update()
     {
         if (GameManager.I == null) return;
@@ -13,6 +20,7 @@ public class CollisionSystem : MonoBehaviour
         HandlePlayerBulletVsEnemy();
         HandleEnemyBulletVsPlayer();
         HandleEnemyContactVsPlayer();
+        HandleTorpedoVsPlayer();
         HandleDrops();
     }
 
@@ -21,7 +29,7 @@ public class CollisionSystem : MonoBehaviour
         Player p = GameManager.I.player;
         if (p == null) return;
 
-        var drops = new List<Drop>(Drop.All);
+        var drops = Drop.All;
         Vector2 ppos = p.transform.position;
 
         foreach (var d in drops)
@@ -34,20 +42,22 @@ public class CollisionSystem : MonoBehaviour
             {
                 // 拾取
                 p.Pickup(d.dropType);
-                Destroy(d.gameObject); // 从场景销毁（或者做对象池）
+                Destroy(d.gameObject); // 帧末销毁（或者做对象池）
             }
         }
     }
 
-    // 玩家子弹 → 敌人（保持不变）
+    // 玩家子弹 → 敌人
     void HandlePlayerBulletVsEnemy()
     {
-        var bullets = new List<Bullet>(Bullet.All);
-        var enemies = new List<Enemy>(Enemy.All);
+        var bullets = Bullet.All;
+        var enemies = Enemy.All;
         Player p = GameManager.I.player;
 
-        foreach (var b in bullets)
+        // 倒序遍历：回收当前子弹（All.Remove）只影响已访问过的尾部元素
+        for (int bi = bullets.Count - 1; bi >= 0; bi--)
         {
+            var b = bullets[bi];
             if (!b.isPlayerBullet || !b.gameObject.activeInHierarchy) continue;
 
             Vector2 bpos = b.transform.position;
@@ -56,6 +66,7 @@ public class CollisionSystem : MonoBehaviour
             foreach (var e in enemies)
             {
                 if (!e.alive || !e.gameObject.activeInHierarchy) continue;
+                if (e.isHidden) continue;
 
                 Vector2 epos = e.transform.position;
                 float rr = br + e.radius;
@@ -100,9 +111,10 @@ public class CollisionSystem : MonoBehaviour
                         int chainDmg = GameConfig.ChainLightningBaseDamage + p.chainStack * GameConfig.ChainLightningDmgPerStack;
 
                         int chainedCount = 0;
-                        foreach (var other in new List<Enemy>(Enemy.All))
+                        foreach (var other in Enemy.All)
                         {
                             if (other == e || !other.alive) continue;
+                            if (other.isHidden) continue;
                             if (chainedCount >= GameConfig.ChainLightningMaxTarget) break;
 
                             if (Vector2.Distance(epos, (Vector2)other.transform.position) <= chainRadius)
@@ -128,6 +140,65 @@ public class CollisionSystem : MonoBehaviour
                     }
                 }
             }
+
+            // 玩家子弹 → 鱼雷（可摧毁的敌方单位，不附加燃烧/连锁等状态）
+            // 子弹可能已在上方命中敌人后被回收，回收后跳过
+            if (b.gameObject.activeInHierarchy)
+            {
+                var torps = Torpedo.All;
+                for (int ti = torps.Count - 1; ti >= 0; ti--)
+                {
+                    var t = torps[ti];
+                    if (!t.alive || !t.gameObject.activeInHierarchy) continue;
+
+                    Vector2 tpos = t.transform.position;
+                    float trr = br + t.radius;
+                    if ((bpos - tpos).sqrMagnitude < trr * trr)
+                    {
+                        int tid = t.GetInstanceID();
+                        if (b.hitIds.Contains(tid)) continue;
+                        b.hitIds.Add(tid);
+
+                        t.Hurt((int)b.damage);
+
+                        // 穿透处理（与命中敌人一致）
+                        if (b.infinitePierce) { }
+                        else if (b.pierce > 0)
+                        {
+                            b.pierce--;
+                        }
+                        else
+                        {
+                            if (BulletPool.I != null) BulletPool.I.Recycle(b);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 鱼雷 → 玩家（撞到自爆；无敌帧内鱼雷穿过继续追踪）
+    void HandleTorpedoVsPlayer()
+    {
+        Player p = GameManager.I.player;
+        if (p == null) return;
+        if (p.dur <= 0f) return;
+        if (p.invincibleTimer > 0f) return;
+
+        Vector2 ppos = p.transform.position;
+
+        foreach (var t in Torpedo.All)
+        {
+            if (!t.alive) continue;
+
+            Vector2 tpos = t.transform.position;
+            float rr = t.radius + p.radius;
+            if ((tpos - ppos).sqrMagnitude < rr * rr)
+            {
+                t.ExplodeOnPlayer();
+                break; // 一帧最多吃一发
+            }
         }
     }
 
@@ -137,11 +208,13 @@ public class CollisionSystem : MonoBehaviour
         if (p == null) return;
         if (p.dur <= 0f) return;
 
-        var bullets = new List<Bullet>(Bullet.All);
+        var bullets = Bullet.All;
         Vector2 ppos = p.transform.position;
 
-        foreach (var b in bullets)
+        // 倒序遍历：回收当前子弹不影响未访问元素
+        for (int bi = bullets.Count - 1; bi >= 0; bi--)
         {
+            var b = bullets[bi];
             if (b.isPlayerBullet) continue;
             if (!b.gameObject.activeInHierarchy) continue;
 
@@ -160,18 +233,20 @@ public class CollisionSystem : MonoBehaviour
     }
 
     // 敌人接触 → 玩家（20% 基础伤害）
-        void HandleEnemyContactVsPlayer()
+    void HandleEnemyContactVsPlayer()
     {
         Player p = GameManager.I.player;
         if (p == null) return;
         if (p.invincibleTimer > 0f) return; // 如果正在无敌，直接跳过整个遍历
 
-        var enemies = new List<Enemy>(Enemy.All);
         Vector2 ppos = p.transform.position;
 
-        foreach (var e in enemies)
+        foreach (var e in Enemy.All)
         {
             if (!e.alive) continue;
+            if (e.isHidden) continue;
+            if (e.typeKey == "boss_tentacle") continue;
+
 
             Vector2 epos = e.transform.position;
             float rr = e.radius + p.radius;
@@ -179,7 +254,7 @@ public class CollisionSystem : MonoBehaviour
             {
                 // 受到一次伤害立刻 break
                 p.Hurt(e.dmg * 0.2f);
-                break; 
+                break;
             }
         }
     }

@@ -23,24 +23,14 @@ public class MissileManager : MonoBehaviour
         Player p = GameManager.I.player;
         if (p == null) return;
 
-        // 轰炸协议：无视波次，开局就有
+        // 轰炸协议：只有获得金色“轰炸协议”后才会生成导弹轰炸
         bool isBombardmentMode = p.bombardmentModeStack > 0;
-        // 普通模式：第 6 波后才有
-        bool canSpawn = isBombardmentMode || WaveManager.I.wave >= 6;
-
-        if (!canSpawn) return;
+        if (!isBombardmentMode) return;
 
         // 计算间隔
-        if (isBombardmentMode)
-        {
-            nextSpawnTime = 7.5f; // 协议专属固定间隔
-        }
-        else
-        {
-            // 受强化轰炸影响（每层减 15% 间隔，最低 3 秒）
-            float spacingMult = Mathf.Max(0.2f, 1f - p.bombardmentStack * 0.15f);
-            nextSpawnTime = Mathf.Max(3f, 15f * spacingMult);
-        }
+        // 下调轰炸协议出现频率：交给强化轰炸（bombardmentStack）提升
+        float spacingMult = Mathf.Max(0.3f, 1f - p.bombardmentStack * 0.15f);
+        nextSpawnTime = Mathf.Max(6f, 12f * spacingMult);
 
         spawnTimer += Time.deltaTime;
         if (spawnTimer >= nextSpawnTime)
@@ -53,9 +43,11 @@ public class MissileManager : MonoBehaviour
     void SpawnMissiles(Player p)
     {
         // 计算数量
-        int count = Random.Range(2, 5); // 基础 2~4 个
-        if (p.bombardmentStack > 0) count += p.bombardmentStack; // 强化轰炸加数量
-        if (p.bombardmentModeStack > 0) count += 5; // 轰炸协议额外加 5 个
+        int count = Random.Range(1, 4); // 基础 1~3 个（下调轰炸协议数量）
+        // 保留原效果：强化轰炸增加导弹数量
+        if (p.bombardmentStack > 0) count += p.bombardmentStack;
+        // 轰炸协议额外增加基础数量（下调）
+        if (p.bombardmentModeStack > 0) count += 2;
         count = Mathf.Min(count, 12); // 上限 12 个
 
         for (int i = 0; i < count; i++)

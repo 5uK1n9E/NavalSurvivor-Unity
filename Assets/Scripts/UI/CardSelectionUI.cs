@@ -26,8 +26,14 @@ public class CardSelectionUI : MonoBehaviour
         {
             GameObject card = Instantiate(cardTemplatePrefab, cardContainer);
 
-            Text titleText = card.transform.Find("Title").GetComponent<Text>();
-            Text descText = card.transform.Find("Desc").GetComponent<Text>();
+            // 优先使用模板上的 CardView 序列化引用；未配置时回退到 transform.Find（保持兼容）
+            CardView view = card.GetComponent<CardView>();
+            Text titleText = (view != null && view.titleText != null)
+                ? view.titleText
+                : card.transform.Find("Title").GetComponent<Text>();
+            Text descText = (view != null && view.descText != null)
+                ? view.descText
+                : card.transform.Find("Desc").GetComponent<Text>();
 
             // 根据品质决定颜色和前缀
             string hexColor = "#FFFFFF";

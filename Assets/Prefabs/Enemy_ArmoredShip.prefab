@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5036416761439818687
+--- !u!1 &8803176037139309999
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,40 +8,40 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5473091127747671616}
-  - component: {fileID: 7938038104161454472}
-  - component: {fileID: 5587033269190639919}
-  - component: {fileID: 6278761465261407837}
+  - component: {fileID: 4150562418620662806}
+  - component: {fileID: 5818500115128559267}
+  - component: {fileID: 1167783771443507971}
+  - component: {fileID: 7498346243768541676}
   m_Layer: 0
-  m_Name: Enemt_Battleship
+  m_Name: Enemy_ArmoredShip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5473091127747671616
+--- !u!4 &4150562418620662806
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5036416761439818687}
+  m_GameObject: {fileID: 8803176037139309999}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 7.8125, y: 7.8125, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3682543876884448341}
+  - {fileID: 5201447371491080211}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &7938038104161454472
+--- !u!212 &5818500115128559267
 SpriteRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5036416761439818687}
+  m_GameObject: {fileID: 8803176037139309999}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -76,43 +76,44 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: 9230b68e572253c4e84bc793a42b9b2a, type: 3}
+  m_Sprite: {fileID: 21300000, guid: dead09642d8477b4ca79db734ba7a83e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 10.24, y: 10.24}
+  m_Size: {x: 15.36, y: 15.36}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!114 &5587033269190639919
+--- !u!114 &1167783771443507971
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5036416761439818687}
+  m_GameObject: {fileID: 8803176037139309999}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3898fe419a31d33498dde1b4b1d48a01, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  typeKey: battleship
+  typeKey: armored
   boomPrefab: {fileID: 9201410003505595029, guid: 3d151e97c4a0c924b8f6922f7866377f, type: 3}
-  hp: 110
-  maxHp: 110
-  speed: 30
+  hp: 150
+  maxHp: 150
+  speed: 37.2
   dmg: 22
-  fireRate: 0.9166667
-  radius: 56
-  bulletSize: 16
-  bulletSpeed: 240
-  visualMaxSize: 145
+  fireRate: 1.1666666
+  radius: 78
+  bulletSize: 12
+  bulletSpeed: 192
+  visualMaxSize: 120
   spriteForwardOffsetDegrees: 90
   uid: 0
   alive: 1
+  isHidden: 0
   fuelSprite: {fileID: 21300000, guid: c6f991212a54d514e831daf6d17b0352, type: 3}
   repairSprite: {fileID: 21300000, guid: e2936ad91550bc7499d1aad3286c7f0f, type: 3}
   upgradeSprite: {fileID: 21300000, guid: 4a7be54051cc7b24abca28cd8ba779f3, type: 3}
@@ -123,45 +124,33 @@ MonoBehaviour:
   burnTimer: 0
   burnTickAcc: 0
   killedByRing: 0
---- !u!114 &6278761465261407837
+--- !u!114 &7498346243768541676
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5036416761439818687}
+  m_GameObject: {fileID: 8803176037139309999}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a1dab39b723cc324aa51705621de28ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1001 &8203801412694001558
+--- !u!1001 &787434069013625808
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 5473091127747671616}
+    m_TransformParent: {fileID: 4150562418620662806}
     m_Modifications:
+    - target: {fileID: 63184693522590304, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
+      propertyPath: m_PresetInfoIsWorld
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2025221399655524863, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
       propertyPath: m_Name
       value: EnemyHealthBarCanvas
-      objectReference: {fileID: 0}
-    - target: {fileID: 4451966199719879563, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 3.3125
-      objectReference: {fileID: 0}
-    - target: {fileID: 4451966199719879563, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 3.2875
-      objectReference: {fileID: 0}
-    - target: {fileID: 4451966199719879563, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 0.00000093132
-      objectReference: {fileID: 0}
-    - target: {fileID: 4451966199719879563, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -20
       objectReference: {fileID: 0}
     - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
       propertyPath: m_Pivot.x
@@ -196,6 +185,14 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.06409218
+      objectReference: {fileID: 0}
+    - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.054389063
+      objectReference: {fileID: 0}
+    - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
@@ -225,11 +222,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -0.024672788
+      value: -0.024673
       objectReference: {fileID: 0}
     - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -5.4650226
+      value: -8.35
       objectReference: {fileID: 0}
     - target: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -246,10 +243,31 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2025221399655524863, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5983830458009138640}
   m_SourcePrefab: {fileID: 100100000, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
---- !u!224 &3682543876884448341 stripped
+--- !u!1 &1654667414293729839 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2025221399655524863, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
+  m_PrefabInstance: {fileID: 787434069013625808}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &5983830458009138640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654667414293729839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc51101d4bfdaa74f803e92326735be0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fillImage: {fileID: 0}
+--- !u!224 &5201447371491080211 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4810627041441711043, guid: 660acd6887025f34a840a72b0b0c1cdc, type: 3}
-  m_PrefabInstance: {fileID: 8203801412694001558}
+  m_PrefabInstance: {fileID: 787434069013625808}
   m_PrefabAsset: {fileID: 0}

@@ -9,6 +9,7 @@ public class DebugPanel : MonoBehaviour
     public Button btnAddDmg;
     public Button btnGodMode;
     public Button btnNextWave;
+    public Button btnClearMinions;
 
     [Header("强化列表相关")]
     public Transform content;
@@ -30,6 +31,12 @@ public class DebugPanel : MonoBehaviour
             btnNextWave.onClick.AddListener(() =>
             {
                 WaveManager.I.ForceNextWave();
+            });
+
+        if (btnClearMinions != null)
+            btnClearMinions.onClick.AddListener(() =>
+            {
+                if (WaveManager.I != null) WaveManager.I.DebugClearSmallEnemies();
             });
 
         if (btnClose != null) btnClose.onClick.AddListener(() => panel.SetActive(false));

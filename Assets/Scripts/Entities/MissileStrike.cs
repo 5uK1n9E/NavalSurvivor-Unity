@@ -92,22 +92,16 @@ public class MissileStrike : MonoBehaviour
         // 播放爆炸音效
         if (AudioManager.I != null) AudioManager.I.PlayBoom();
 
-        // 生成爆炸粒子
+        // 生成爆炸粒子（走对象池）
         for (int i = 0; i < 20; i++)
         {
-            GameObject p = new GameObject("ExplosionSpark");
-            p.transform.position = transform.position + (Vector3)(Random.insideUnitCircle * radius);
-            SpriteRenderer sparkSr = p.AddComponent<SpriteRenderer>();
-            sparkSr.sprite = Player.GetCircleSprite();
-            sparkSr.sortingOrder = 20;
-
-            VisualParticle vp = p.AddComponent<VisualParticle>();
-            vp.velocity = Random.insideUnitCircle * 200f;
-            vp.startScale = 20f;
-            vp.endScale = 50f;
-            vp.life = 0.5f;
-            vp.startColor = new Color(1f, 0.4f, 0f, 1f);
-            vp.endColor = new Color(1f, 0f, 0f, 0f);
+            ParticlePool.Spawn(
+                transform.position + (Vector3)(Random.insideUnitCircle * radius),
+                Random.insideUnitCircle * 200f,
+                0.9f, 0.5f, 20f, 50f,
+                new Color(1f, 0.4f, 0f, 1f),
+                new Color(1f, 0f, 0f, 0f),
+                20);
         }
     }
 
@@ -116,31 +110,39 @@ public class MissileStrike : MonoBehaviour
         Player p = GameManager.I.player;
         if (p == null) return;
 
-        // 对玩家造成伤害（是否开启轰炸协议，爆破偏转）
-        if (p.bombardmentModeStack == 0)
+        // 对玩家造成伤害（轰炸协议下也会造成伤害；爆破偏转降低玩家伤害）
+        if (Vector2.Distance(transform.position, p.transform.position) < radius + p.radius)
         {
-            if (Vector2.Distance(transform.position, p.transform.position) < radius + p.radius)
+            float pMult = 1f;
+            if (p.missileShuntStack > 0)
             {
-                float pMult = 1f;
-                if (p.missileShuntStack > 0)
-                {
-                    pMult = Mathf.Max(0.1f, 1f - p.missileShuntStack * 0.15f);
-                }
-                p.Hurt(damageToPlayer * pMult);
+                // 爆破偏转：降低玩家受到的轰炸伤害
+                pMult = Mathf.Max(0.1f, 1f - p.missileShuntStack * 0.15f);
             }
+            p.Hurt(damageToPlayer * pMult);
         }
 
-        // 对敌人造成伤害（受强化轰炸、爆破偏转、轰炸协议加成）
-        float eMult = 1f;
-        if (p.missileShuntStack > 0) eMult *= (1f + p.missileShuntStack * 0.2f);
-        if (p.bombardmentStack > 0) eMult *= (1f + p.bombardmentStack * 0.3f);
-        if (p.bombardmentModeStack > 0) eMult *= 3.0f; // 轰炸协议 3 倍伤害
+        // 对敌人造成伤害：基础伤害由玩家子弹伤害决定
+        // 乘区来自：爆破偏转（missileShuntStack）与强化轰炸（bombardmentStack）
+        if (p.bombardmentModeStack <= 0) return;
 
-        foreach (var e in new List<Enemy>(Enemy.All))
+        int baseBulletDmg = p.GetFinalDamage();
+        int baseMissileDmg = Mathf.RoundToInt(baseBulletDmg * GameConfig.BombardmentModeDmgMult);
+
+        float mult = 1f;
+        if (p.missileShuntStack > 0)
+            mult *= (1f + p.missileShuntStack * GameConfig.MissileShuntEnemyDamageBonusPerStack);
+        if (p.bombardmentStack > 0)
+            mult *= (1f + p.bombardmentStack * GameConfig.BombardmentDmgMultPerStack);
+
+        int finalDmg = Mathf.Max(1, Mathf.RoundToInt(baseMissileDmg * mult));
+
+        // Hurt 导致的销毁延迟到帧末，遍历期间 Enemy.All 不会被修改，无需拷贝
+        foreach (var e in Enemy.All)
         {
             if (Vector2.Distance(transform.position, e.transform.position) < radius + e.radius)
             {
-                e.Hurt(Mathf.RoundToInt(damageToEnemy * eMult));
+                e.Hurt(finalDmg);
             }
         }
     }

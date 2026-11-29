@@ -97,3 +97,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f327b0f2b10c4f94f89a692167e9ecb5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  radius: 5
+  damage: 0
+  isPlayerBullet: 1
+  pierce: 0
+  infinitePierce: 0
+  isRingBullet: 0

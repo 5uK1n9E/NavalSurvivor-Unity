@@ -7,8 +7,10 @@ public enum UpgradeType
     BulletSize, SmallerPlayer, SlowEnemyBullets,
     // 蓝色
     BulletBurn, BulletChain, MissileShunt, CounterStrike, Lifesteal, FullHpPower,
+    BossWeaken, FireBreathDmg,
     // 紫色
     PierceRound, HeavyArmor, CollisionDamage, AutoAim, Bombardment, BloodPact, BloodOath,
+    ShieldReflect, FireBreathSpread,
     // 金色（只能获取一次）
     OverloadReaction, BombardmentMode, VolleyProtocol, Bloodlust, ShieldCharge, Revive, DeathRing, FireBreath
 }

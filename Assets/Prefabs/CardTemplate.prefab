@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1075292512626342125}
   - component: {fileID: 7057469354528788609}
   - component: {fileID: 1063160562411632195}
+  - component: {fileID: 1891745893515047963}
   m_Layer: 5
   m_Name: CardTemplate
   m_TagString: Untagged
@@ -122,6 +123,20 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1891745893515047963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1961971730385826214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5babd465b215f8e479139e52ae07264d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  titleText: {fileID: 4083780116772583970}
+  descText: {fileID: 6910571881594121929}
 --- !u!1 &7260505212269918097
 GameObject:
   m_ObjectHideFlags: 0

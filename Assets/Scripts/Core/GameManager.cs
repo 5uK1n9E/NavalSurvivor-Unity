@@ -69,20 +69,8 @@ public class GameManager : MonoBehaviour
             winWhy = "耐久归零";
             Time.timeScale = 0f;
         }
-        else if (player.fuel <= 0f)
-        {
-            if (StoryProgress.IsStoryMode)
-            {
-                StoryProgress.IsEnding = true;
-                StoryProgress.IsVictory = false;
-                Time.timeScale = 1f;
-                SceneManager.LoadScene("Story");
-                return;
-            }
-            state = GameState.Lose;
-            winWhy = "燃料耗尽";
-            Time.timeScale = 0f;
-        }
+        // 燃料耗尽：不在这里直接失败
+        // Player 会在燃料耗尽后缓慢扣除 dur，dur 归零时由上面的 dur<=0 逻辑处理。
     }
 
     // 重开

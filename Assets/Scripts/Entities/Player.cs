@@ -34,6 +34,10 @@ public class Player : MonoBehaviour
     public int bulletSizeBonus = 0;
     public int playerSizeBonus = 0;
     public float enemyBulletSlowBonus = 0f;
+
+    [Header("海怪boss：玩家减速")]
+    public float playerSlowTimer = 0f; // 秒
+    public float playerSlowMult = 1f;  // 速度倍率
     public int pierceStack = 0;
     public int burnStack = 0;
     public int chainStack = 0;
@@ -61,6 +65,12 @@ public class Player : MonoBehaviour
     public int fireBreathStack = 0;
     public float fireBreathCd = 0f;
     public bool shieldActive = false;
+
+    [Header("新强化：巨舰弱点/烈焰增幅/碎盾反击/烈焰扩散")]
+    public int bossWeakenStack = 0;        // 蓝色：Boss 初始血量 -2%/层（上限 50%）
+    public int fireBreathDmgStack = 0;     // 蓝色：烈焰喷射伤害提升（需金色烈焰喷射前置）
+    public int shieldReflectStack = 0;     // 紫色：护盾破碎反弹附近敌弹，受伤加深
+    public int fireBreathSpreadStack = 0;  // 紫色：烈焰喷射频率/范围增大，伤害降低（需前置）
 
     private static Sprite cachedCircleSprite;
     private GameObject shieldVisual;
@@ -112,7 +122,8 @@ public class Player : MonoBehaviour
         cam = Camera.main;
         dur = GameConfig.MaxDur;
         if (GameManager.I != null) GameManager.I.player = this;
-        radius += playerSizeBonus;
+        // 注意：体型缩放由 UpgradeManager（目标缩小/重型装甲）直接修改 radius，
+        // 此处的 radius 保持初始碰撞半径即可。
 
         shieldVisual = new GameObject("ShieldVisual");
         shieldVisual.transform.SetParent(transform);
@@ -136,12 +147,17 @@ public class Player : MonoBehaviour
         moving = (dx != 0f || dy != 0f);
         sprinting = Input.GetKey(KeyCode.Space) && moving;
 
+        if (playerSlowTimer > 0f)
+            playerSlowTimer -= Time.deltaTime;
+
         // 移动
         if (moving)
         {
             Vector2 dir = new Vector2(dx, dy).normalized;
             float baseSpeed = sprinting ? GameConfig.PlayerSprintSpeed : GameConfig.PlayerSpeed;
             float speed = Mathf.Max(10f, baseSpeed + moveSpdBonus * 60f - heavyArmorSpdPenalty * 60f);
+            if (playerSlowTimer > 0f) speed *= playerSlowMult;
+            speed = Mathf.Max(10f, speed);
             transform.position += (Vector3)(dir * speed * Time.deltaTime);
             angle = Mathf.Atan2(dir.y, dir.x);
         }
@@ -152,7 +168,18 @@ public class Player : MonoBehaviour
         {
             float rate = sprinting ? GameConfig.FuelCostSprintPerSecond : GameConfig.FuelCostPerSecond;
             rate = rate * (1f - (fuelSaveBonus / 100f));
+
+            // Boss 期间进一步降低燃料消耗（含航母）
+            if (Enemy.HasActiveAnyBoss)
+                rate *= GameConfig.BossFuelCostMult;
+
             fuel = Mathf.Max(0f, fuel - rate * Time.deltaTime);
+        }
+
+        // 燃料耗尽后：缓慢扣除耐久 dur（不立刻失败）
+        if (fuel <= 0f && !fuelFree)
+        {
+            dur = Mathf.Max(0f, dur - GameConfig.FuelDepletedDurDrainPerSecond * Time.deltaTime);
         }
 
         // 临时道具计时
@@ -177,39 +204,25 @@ public class Player : MonoBehaviour
         // 双发
         if (strengthenTimer > 0f && Random.value < 0.5f)
         {
-            GameObject p = new GameObject("PurpleSpark");
-            p.transform.position = transform.position + (Vector3)(Random.insideUnitCircle * radius);
-            SpriteRenderer ssr = p.AddComponent<SpriteRenderer>();
-            ssr.sprite = GetCircleSprite();
-            ssr.sortingOrder = 60;
-
-            VisualParticle vp = p.AddComponent<VisualParticle>();
-            vp.velocity = Random.insideUnitCircle * 80f; // 往外飞
-            vp.friction = 0.9f;
-            vp.startScale = 8f;
-            vp.endScale = 0f;
-            vp.life = 0.4f;
-            vp.startColor = new Color(0.8f, 0.2f, 1f, 0.8f);
-            vp.endColor = new Color(0.8f, 0.2f, 1f, 0f);
+            ParticlePool.Spawn(
+                transform.position + (Vector3)(Random.insideUnitCircle * radius),
+                Random.insideUnitCircle * 80f, // 往外飞
+                0.9f, 0.4f, 8f, 0f,
+                new Color(0.8f, 0.2f, 1f, 0.8f),
+                new Color(0.8f, 0.2f, 1f, 0f),
+                60);
         }
 
         // 射速
         if (fireRateBoostTimer > 0f && Random.value < 0.5f)
         {
-            GameObject p = new GameObject("YellowSpark");
-            p.transform.position = transform.position + (Vector3)(Random.insideUnitCircle * radius);
-            SpriteRenderer frsr = p.AddComponent<SpriteRenderer>();
-            frsr.sprite = GetCircleSprite();
-            frsr.sortingOrder = 60;
-
-            VisualParticle vp = p.AddComponent<VisualParticle>();
-            vp.velocity = Random.insideUnitCircle * 100f;
-            vp.friction = 0.9f;
-            vp.startScale = 6f;
-            vp.endScale = 0f;
-            vp.life = 0.3f;
-            vp.startColor = new Color(1f, 0.9f, 0.1f, 1f);
-            vp.endColor = new Color(1f, 0.9f, 0.1f, 0f);
+            ParticlePool.Spawn(
+                transform.position + (Vector3)(Random.insideUnitCircle * radius),
+                Random.insideUnitCircle * 100f,
+                0.9f, 0.3f, 6f, 0f,
+                new Color(1f, 0.9f, 0.1f, 1f),
+                new Color(1f, 0.9f, 0.1f, 0f),
+                60);
         }
 
         // 烈焰喷射
@@ -218,18 +231,61 @@ public class Player : MonoBehaviour
             fireBreathCd -= Time.deltaTime;
 
             // 触发伤害和视觉计时器
-            if (fireBreathCd <= 0f && Enemy.All.Count > 0)
+            if (fireBreathCd <= 0f && (Enemy.All.Count > 0 || Torpedo.All.Count > 0))
             {
-                fireBreathCd = 3f;
+                // 烈焰扩散：冷却缩短（有下限）
+                float cd = 3f;
+                if (fireBreathSpreadStack > 0)
+                    cd = Mathf.Max(GameConfig.FireBreathSpreadCdMin,
+                        cd * (1f - GameConfig.FireBreathSpreadCdReducePerStack * fireBreathSpreadStack));
+                fireBreathCd = cd;
                 fireBreathVisualTimer = 0.4f; // ★ 视觉持续喷 0.4 秒
 
                 Vector2 forward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                // 伤害判定（一次）
-                foreach (var e in new List<Enemy>(Enemy.All))
+
+                // 烈焰扩散：范围与半角增大
+                float range = GameConfig.FireBreathRange + fireBreathSpreadStack * GameConfig.FireBreathSpreadRangePerStack;
+                float halfAngle = GameConfig.FireBreathHalfAngle + fireBreathSpreadStack * GameConfig.FireBreathSpreadAnglePerStack;
+
+                int baseBulletDmg = GetFinalDamage();
+                // 伤害判定（一次）：基于子弹伤害 + 近距离额外收益
+                // 直接遍历 Enemy.All：Hurt 导致的死亡销毁是延迟到帧末的，遍历期间列表不会被修改
+                foreach (var e in Enemy.All)
                 {
                     Vector2 toEnemy = (Vector2)e.transform.position - (Vector2)transform.position;
-                    if (toEnemy.magnitude <= 280f + e.radius && Vector2.Angle(forward, toEnemy.normalized) <= 35f)
-                        e.Hurt(100);
+                    float dist = toEnemy.magnitude;
+
+                    if (dist <= range + e.radius && Vector2.Angle(forward, toEnemy.normalized) <= halfAngle)
+                    {
+                        float t = Mathf.Clamp01(1f - dist / Mathf.Max(1f, range)); // 越近 t 越大
+                        float mult = GameConfig.FireBreathBulletDmgMult * (1f + t * GameConfig.FireBreathCloseRangeExtraMult);
+                        // 烈焰增幅：每层提升伤害
+                        mult *= 1f + fireBreathDmgStack * GameConfig.FireBreathDmgMultPerStack;
+                        // 烈焰扩散：每层降低伤害（有下限）
+                        if (fireBreathSpreadStack > 0)
+                            mult *= Mathf.Max(GameConfig.FireBreathSpreadDmgMinMult,
+                                1f - fireBreathSpreadStack * GameConfig.FireBreathSpreadDmgPenaltyPerStack);
+                        int fireDmg = Mathf.Max(1, Mathf.RoundToInt(baseBulletDmg * mult));
+                        e.Hurt(fireDmg);
+                    }
+                }
+
+                // 烈焰同样可以烧毁鱼雷
+                foreach (var tp in Torpedo.All)
+                {
+                    if (!tp.alive) continue;
+                    Vector2 toTorp = (Vector2)tp.transform.position - (Vector2)transform.position;
+                    float dist = toTorp.magnitude;
+                    if (dist <= range + tp.radius && Vector2.Angle(forward, toTorp.normalized) <= halfAngle)
+                    {
+                        float t = Mathf.Clamp01(1f - dist / Mathf.Max(1f, range));
+                        float mult = GameConfig.FireBreathBulletDmgMult * (1f + t * GameConfig.FireBreathCloseRangeExtraMult);
+                        mult *= 1f + fireBreathDmgStack * GameConfig.FireBreathDmgMultPerStack;
+                        if (fireBreathSpreadStack > 0)
+                            mult *= Mathf.Max(GameConfig.FireBreathSpreadDmgMinMult,
+                                1f - fireBreathSpreadStack * GameConfig.FireBreathSpreadDmgPenaltyPerStack);
+                        tp.Hurt(Mathf.Max(1, Mathf.RoundToInt(baseBulletDmg * mult)));
+                    }
                 }
             }
 
@@ -245,22 +301,14 @@ public class Player : MonoBehaviour
                     float rot = Mathf.Atan2(forward.y, forward.x) + spread;
                     Vector2 dir = new Vector2(Mathf.Cos(rot), Mathf.Sin(rot));
 
-                    GameObject fire = new GameObject("BreathFire");
-                    fire.transform.position = transform.position + (Vector3)(dir * Random.Range(10f, 40f));
-
-                    SpriteRenderer fireSr = fire.AddComponent<SpriteRenderer>();
-                    fireSr.sprite = GetCircleSprite();
-                    fireSr.sortingOrder = 90;
-
-                    VisualParticle vp = fire.AddComponent<VisualParticle>();
-                    vp.velocity = dir * Random.Range(600f, 900f);
-                    vp.friction = 0.95f;
-                    vp.life = Random.Range(0.2f, 0.4f);
-                    vp.startScale = Random.Range(15f, 25f);
-                    vp.endScale = Random.Range(50f, 80f);
-
-                    vp.startColor = new Color(1f, 0.9f, 0.3f, 1f);
-                    vp.endColor = new Color(1f, 0.1f, 0f, 0f);
+                    ParticlePool.Spawn(
+                        transform.position + (Vector3)(dir * Random.Range(10f, 40f)),
+                        dir * Random.Range(600f, 900f),
+                        0.95f, Random.Range(0.2f, 0.4f),
+                        Random.Range(15f, 25f), Random.Range(50f, 80f),
+                        new Color(1f, 0.9f, 0.3f, 1f),
+                        new Color(1f, 0.1f, 0f, 0f),
+                        90);
                 }
             }
         }
@@ -268,16 +316,13 @@ public class Player : MonoBehaviour
         if (jammingTimer > 0f) jammingTimer -= Time.deltaTime;
         if (jammingTimer > 0f && Random.value < 0.4f)
         {
-            GameObject p = new GameObject("PlayerJammingSpark");
-            p.transform.position = transform.position + (Vector3)(Random.insideUnitCircle * radius);
-            SpriteRenderer jsr = p.AddComponent<SpriteRenderer>();
-            jsr.sprite = GetCircleSprite();
-            jsr.sortingOrder = 60;
-            VisualParticle vp = p.AddComponent<VisualParticle>();
-            vp.velocity = Random.insideUnitCircle * 100f;
-            vp.startScale = 8f; vp.endScale = 0f; vp.life = 0.3f;
-            vp.startColor = new Color(0.2f, 0.8f, 1f, 1f);
-            vp.endColor = new Color(0.2f, 0.8f, 1f, 0f);
+            ParticlePool.Spawn(
+                transform.position + (Vector3)(Random.insideUnitCircle * radius),
+                Random.insideUnitCircle * 100f,
+                0.9f, 0.3f, 8f, 0f,
+                new Color(0.2f, 0.8f, 1f, 1f),
+                new Color(0.2f, 0.8f, 1f, 0f),
+                60);
         }
 
         // 无敌帧计时
@@ -297,9 +342,6 @@ public class Player : MonoBehaviour
             Fire();
             float interval = GameConfig.ShootInterval + fireRateBonus;
             if (fireRateBoostTimer > 0f) interval *= 0.6f;
-
-            // 轰炸协议下，射击间隔变为 3 倍
-            if (bombardmentModeStack > 0) interval *= 3f;
 
             shootCd = Mathf.Max(0.05f, interval);
         }
@@ -355,11 +397,6 @@ public class Player : MonoBehaviour
             baseDmg = Mathf.RoundToInt(baseDmg * (1f + bonus));
         }
 
-        // 轰炸协议下，子弹伤害减半
-        if (bombardmentModeStack > 0)
-        {
-            baseDmg = Mathf.RoundToInt(baseDmg * 0.5f);
-        }
         return Mathf.Max(1, baseDmg);
     }
 
@@ -418,12 +455,21 @@ public class Player : MonoBehaviour
         {
             shieldActive = false;
             shieldChargeTimer = 0f;
+
+            // 碎盾反击：反弹附近敌方子弹
+            if (shieldReflectStack > 0)
+                ReflectNearbyBullets();
             return;
         }
         // 如果处于无敌帧，直接无视伤害
         if (invincibleTimer > 0f) return;
         // 扣血计算
         float final = Mathf.Max(1f, dmg + armorBonus);
+
+        // 碎盾反击副作用：每层受到的伤害加深
+        if (shieldReflectStack > 0)
+            final *= 1f + shieldReflectStack * GameConfig.ShieldReflectDamageTakenPerStack;
+
         dur = Mathf.Max(0f, dur - final);
         invincibleTimer = GameConfig.InvincibleDuration;
 
@@ -461,12 +507,52 @@ public class Player : MonoBehaviour
         if (collisionDamageStack > 0)
         {
             int cdm = 10 * collisionDamageStack;
-            var enemies = new List<Enemy>(Enemy.All);
-            foreach (var e in new List<Enemy>(Enemy.All))
+            // 直接遍历即可：Hurt 的销毁在帧末才生效，遍历期间 Enemy.All 不会被修改
+            foreach (var e in Enemy.All)
             {
                 if (e.alive && Vector2.Distance(transform.position, e.transform.position) < radius + e.radius)
                     e.Hurt(cdm);
             }
+        }
+    }
+
+    // 碎盾反击：把附近敌方子弹反弹回去（转化为玩家子弹，射向最近敌人）
+    void ReflectNearbyBullets()
+    {
+        float rr = GameConfig.ShieldReflectRadius;
+        int reflDmg = GameConfig.ShieldReflectDmgBase + shieldReflectStack * GameConfig.ShieldReflectDmgPerStack;
+        Vector2 ppos = transform.position;
+
+        // 找最近的可见敌人作为反弹目标
+        Enemy nearest = null;
+        float minD = float.MaxValue;
+        foreach (var e in Enemy.All)
+        {
+            if (!e.alive || e.isHidden) continue;
+            float d = Vector2.Distance(ppos, e.transform.position);
+            if (d < minD) { minD = d; nearest = e; }
+        }
+
+        // 倒序遍历：ReflectTo 只做状态转化，不增删列表元素，遍历安全
+        var bullets = Bullet.All;
+        for (int i = bullets.Count - 1; i >= 0; i--)
+        {
+            var b = bullets[i];
+            if (b.isPlayerBullet || !b.gameObject.activeInHierarchy) continue;
+            if (Vector2.Distance(ppos, b.transform.position) > rr) continue;
+
+            Vector2 dir = nearest != null
+                ? ((Vector2)nearest.transform.position - (Vector2)b.transform.position).normalized
+                : Vector2.zero;
+            b.ReflectTo(dir, reflDmg);
+        }
+
+        // 反弹提示特效：一圈蓝色电弧
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * (Mathf.PI * 2f / 8f);
+            Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            LightningEffect.Draw(ppos, ppos + dir * (radius + 30f));
         }
     }
 
